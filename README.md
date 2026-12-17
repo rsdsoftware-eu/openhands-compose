@@ -1,5 +1,7 @@
 # OpenHands Canvas with Docker Compose
 
+**License:** [MIT](LICENSE)
+
 Run OpenHands locally with Codex ChatGPT, OpenCode Go, or both. Optional Jira,
 GitHub, and application secrets are configured through the same setup prompts.
 Python, Node.js, and the agent tools run inside containers; no host installation
@@ -284,3 +286,13 @@ both launchers, `.env.example`, and `files/`.
 For an existing installation, also transfer its data and matching `.secrets/`
 securely and choose the correct data location on the destination. `tests/` is
 optional; `.tools/` is not required.
+
+## License
+
+This project's original code and configuration are released under the
+[MIT License](LICENSE), copyright (c) 2026 rsdsoftware-eu contributors.
+
+Built on [OpenHands Canvas](https://github.com/OpenHands/OpenHands), which is
+also [MIT-licensed](https://github.com/OpenHands/OpenHands/blob/v1.54.0/LICENSE),
+copyright (c) 2025 OpenHands contributors. Dependencies and container image
+contents retain their respective licenses and notices.
