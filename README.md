@@ -1,14 +1,24 @@
-# OpenHands Canvas with Docker Compose
+# Preconfigured OpenHands in Docker
 
-**License:** [MIT](LICENSE)
+**License:** [MIT](LICENSE) inherited after [OpenHands](https://github.com/OpenHands/OpenHands)
 
-Run OpenHands locally with Codex ChatGPT, OpenCode Go, or both. Optional Jira,
-GitHub, and application secrets are configured through the same setup prompts.
-Python, Node.js, and the agent tools run inside containers; no host installation
-of these tools is required.
+## Overview
+Starts OpenHands with preconfigured:
+ - Atlassian JIRA
+ - Codex
+ - Open Code Go
+ - Github
 
-Configuration uses console prompts only. The launchers save your choices
-privately for later starts; no credential import files are needed.
+As a result, you will get a fully operational AI-based environment what:
+ - writes and reads JIRA tickets
+ - works on GitHub using the user assigned to the given token
+ - uses AI models assigned to Codex or/and Open Code Go
+ - uses local Docker to spawn an isolated sandbox per each OpenHands session
+
+All in an easy script call. No OpenHands canvas manual configuration needed. It works on most common operating systems:
+ - Windows - [Start-OpenHands.ps1](https://github.com/rsdsoftware-eu/openhands-compose/blob/main/Start-OpenHands.ps1)
+ - Linux - [start-openhands.sh](https://github.com/rsdsoftware-eu/openhands-compose/blob/main/start-openhands.sh)
+ - macOS - [start-openhands.sh](https://github.com/rsdsoftware-eu/openhands-compose/blob/main/start-openhands.sh)
 
 ## Requirements
 
