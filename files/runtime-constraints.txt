@@ -1,0 +1,3 @@
+# OpenHands SDK 1.64 uses standard base64 for Fernet keys; cryptography 51
+# requires URL-safe base64. Preserve compatibility with existing encrypted data.
+cryptography<51

@@ -1,0 +1,120 @@
+# Only public configuration belongs here. Credentials are file-backed secrets.
+services:
+  docker-bridge:
+    image: ${CANVAS_IMAGE:-openhands-compose-canvas:1.54.0}
+    user: "0:0"
+    entrypoint: [python3, -B, /opt/openhands-compose/compose_support.py, bridge]
+    environment:
+      OPENHANDS_DOCKER_NETWORK: ${COMPOSE_PROJECT_NAME:-openhands}_sessions
+      OPENHANDS_BRIDGE_SOCKET: /run/openhands-bridge/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - "${OPENHANDS_DATA_PATH:-data}:/data"
+      - bridge-socket:/run/openhands-bridge
+      - ./files:/opt/openhands-compose:ro
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 128m
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, python3, -B, /opt/openhands-compose/compose_support.py, bridge-health]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  canvas:
+    image: ${CANVAS_IMAGE:-openhands-compose-canvas:1.54.0}
+    # Read 0600 secrets as root, then drop privileges before running Canvas.
+    user: "0:0"
+    working_dir: /tmp
+    entrypoint: [python3, -B, /opt/openhands-compose/compose_support.py, controller]
+    depends_on:
+      docker-bridge:
+        condition: service_healthy
+    environment:
+      HOME: /home/agent
+      OH_AGENT_SERVER_VERSION: ${AGENT_SERVER_VERSION:-1.64.0}
+      UV_CONSTRAINT: /opt/openhands-compose/runtime-constraints.txt
+      NO_BROWSER: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      DOCKER_HOST: unix:///run/openhands-bridge/docker.sock
+      OH_CONVERSATION_RUNTIME: docker
+      OH_CONVERSATION_RUNTIME_SELECTABLE: "false"
+      OH_CONVERSATION_IMAGE: ${SESSION_IMAGE:-ghcr.io/openhands/agent-server:1.64.0-python}
+      OH_CONVERSATION_CONTAINER_MEMORY: ${SESSION_MEMORY:-2g}
+      OH_CONVERSATION_CONTAINER_CPUS: ${SESSION_CPUS:-1}
+      OH_CONVERSATION_CONTAINER_PIDS_LIMIT: ${SESSION_PIDS_LIMIT:-512}
+      OH_CONVERSATION_CONTAINER_STARTUP_TIMEOUT: "300"
+      OH_CONVERSATION_IDLE_TTL_SECONDS: ${SESSION_IDLE_TIMEOUT:-900}
+      OPENHANDS_AUTO_CONNECT: ${AUTO_CONNECT:-true}
+      OPENHANDS_JIRA_ENABLED: "1"
+      OPENHANDS_INTEGRATION_SOURCE: /opt/openhands-compose/jira_mcp.py
+      OPENHANDS_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-openhands}
+    ports:
+      - "127.0.0.1:${OPENHANDS_PORT:-8000}:8000"
+    volumes:
+      - "${OPENHANDS_DATA_PATH:-data}:/data"
+      - bridge-socket:/run/openhands-bridge:ro
+      - ./files:/opt/openhands-compose:ro
+    tmpfs:
+      - /run/openhands-docker:exec,mode=0700,uid=1000,gid=1000
+    secrets:
+      - session_api_key
+      - encryption_key
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 4g
+    pids_limit: 1024
+    networks: [sessions]
+    healthcheck:
+      test: [CMD, python3, -B, /opt/openhands-compose/compose_support.py, controller-health]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 60
+
+  bootstrap:
+    image: ${CANVAS_IMAGE:-openhands-compose-canvas:1.54.0}
+    user: "0:0"
+    entrypoint: [python3, -B, /opt/openhands-compose/compose_support.py, bootstrap]
+    depends_on:
+      canvas:
+        condition: service_healthy
+    environment:
+      OPENHANDS_URL: http://canvas:8000
+      OPENHANDS_BOOTSTRAP_TIMEOUT: "600"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./files:/opt/openhands-compose:ro
+    secrets:
+      - session_api_key
+      - bootstrap_config
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    networks: [sessions]
+
+volumes:
+  bridge-socket:
+  data:
+    name: ${COMPOSE_PROJECT_NAME:-openhands}_data
+
+networks:
+  sessions:
+    name: ${COMPOSE_PROJECT_NAME:-openhands}_sessions
+
+secrets:
+  session_api_key:
+    file: ./.secrets/session_api_key
+  encryption_key:
+    file: ./.secrets/encryption_key
+  bootstrap_config:
+    file: ./.secrets/bootstrap.json

@@ -1,0 +1,36 @@
+# Local configuration, credentials, and application data
+.env
+.env.*
+!.env.example
+.secrets/
+.storage/
+/data/
+*.private.json
+*.private.*
+auth.json
+*.token
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Development artifacts and local diagnostics
+.tools/
+*.local.yaml
+*.local.json
+*.log
+*.tgz
+/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+node_modules/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
